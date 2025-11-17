@@ -1,0 +1,478 @@
+<!-- Chosen Palette: Soothing Neutrals & Warmth -->
+<!-- Application Structure Plan: A single-page, story-driven SPA with sticky side-navigation. Users can scroll through the narrative (Challenge -> Solution -> Process -> Platform -> Results) or use the nav to jump to sections. This structure guides the user logically while allowing for exploration, which is ideal for a technical audience. Interactions include clickable diagrams (CI/CD flow), tabbed content (Solution/Platform), and dynamic charts (Results). -->
+<!-- Visualization & Content Choices: Report Info: CI/CD Pipeline -> Goal: Organize -> Viz/Presentation Method: Interactive Flowchart (HTML/Tailwind) -> Interaction: Clickable steps show details in a separate pane -> Justification: Makes a complex process digestible and interactive without SVG/Mermaid. -> Library/Method: Vanilla JS + HTML/CSS. Report Info: Solution (Microservices/Tech) -> Goal: Inform -> Viz/Presentation Method: Tabbed content -> Interaction: Click tabs for "Architecture" vs "Key Tech" -> Justification: Organizes the two facets of the solution cleanly. -> Library/Method: Vanilla JS + HTML/CSS. Report Info: Platform (Infra, Security, Zero-Downtime) -> Goal: Organize -> Viz/Presentation Method: Tabbed content -> Interaction: Click tabs to switch between topics. -> Justification: Groups related technical details without cluttering the page. -> Library/Method: Vanilla JS + HTML/CSS. Report Info: Deployment Time (3wk vs 2hr) -> Goal: Compare -> Viz/Presentation Method: Horizontal Bar Chart (Logarithmic) -> Interaction: Hover for tooltip -> Justification: Drastic difference requires a log scale to be visible. -> Library/Method: Chart.js (Canvas). Report Info: Uptime (99.8% vs 99.99%) -> Goal: Compare -> Viz/Presentation Method: Horizontal Bar Chart (Custom Min Y-Axis) -> Interaction: Hover for tooltip -> Justification: Small but critical difference needs a zoomed-in axis (min: 99.7) to be visible. -> Library/Method: Chart.js (Canvas). Report Info: Scaling (10x), Cost, Security -> Goal: Inform -> Viz/Presentation Method: "Big Number" stat cards -> Interaction: Static display -> Justification: Highlights key outcomes quickly. -> Library/Method: HTML/CSS. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Case Study: AKS & GitOps Modernization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF8F3;
+            color: #432818;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 280px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .nav-link {
+            display: block;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            color: #6B4F40;
+            transition: all 0.2s;
+        }
+        .nav-link:hover {
+            background-color: #F4EAE0;
+            color: #432818;
+        }
+        .nav-link.active {
+            background-color: #E07A5F;
+            color: #FFFFFF;
+        }
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            font-weight: 600;
+            border-radius: 0.375rem;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            color: #6B4F40;
+        }
+        .tab-btn:hover {
+            background-color: #F4EAE0;
+        }
+        .tab-btn.active {
+            color: #E07A5F;
+            border-bottom-color: #E07A5F;
+            background-color: #FDFBF7;
+        }
+        .step-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border: 2px solid #DCD1C6;
+            border-radius: 0.5rem;
+            background-color: #FFFFFF;
+            font-weight: 600;
+            text-align: left;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .step-btn:hover {
+            border-color: #E07A5F;
+            background-color: #FDFBF7;
+        }
+        .step-btn.active {
+            border-color: #E07A5F;
+            background-color: #FDFBF7;
+            box-shadow: 0 4px 6px -1px rgba(224, 122, 95, 0.2);
+        }
+        .step-icon {
+            font-size: 1.5rem;
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-[#FAF8F3] text-[#432818]">
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-8">
+        <header class="text-center mb-16">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Case Study: Monolith to Microservices</h1>
+            <p class="text-xl md:text-2xl text-[#6B4F40]">Acme Billing's Modernization with AKS & GitOps</p>
+        </header>
+
+        <div class="flex flex-col md:flex-row gap-8">
+            <nav class="md:w-64 md:sticky md:top-8 md:self-start mb-8 md:mb-0">
+                <ul id="desktop-nav" class="space-y-2">
+                    <li><a href="#challenge" class="nav-link">The Challenge</a></li>
+                    <li><a href="#solution" class="nav-link">The Solution</a></li>
+                    <li><a href="#process" class="nav-link">The Process (CI/CD)</a></li>
+                    <li><a href="#platform" class="nav-link">The Platform</a></li>
+                    <li><a href="#results" class="nav-link">The Results</a></li>
+                </ul>
+            </nav>
+
+            <main class="flex-1 space-y-20">
+                <section id="challenge">
+                    <h2 class="text-3xl font-bold text-[#E07A5F] mb-6">The Challenge: Before Modernization</h2>
+                    <p class="text-lg text-[#6B4F40] mb-8">
+                        Our client, a fintech firm, was constrained by a single, large Spring Boot monolith. This architecture created critical business and technical problems that hindered their growth and stability.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-[#E07A5F]">
+                            <h3 class="text-xl font-bold mb-2">Deployment Bottleneck</h3>
+                            <p>A slow, manual deployment process meant a <strong class="text-[#E07A5F]">3-week freeze</strong> to get new features live, crippling time-to-market.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-[#E07A5F]">
+                            <h3 class="text-xl font-bold mb-2">Scaling Inefficiency</h3>
+                            <p>The entire application had to be scaled, burning resources, even if only one small component was under heavy load.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-[#E07A5F]">
+                            <h3 class="text-xl font-bold mb-2">High Risk & Low Resilience</h3>
+                            <p>A single bug in one module could bring down the <strong class="text-[#E07A5F]">entire system</strong>, creating a high "blast radius" and impacting revenue.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-[#E07A5F]">
+                            <h3 class="text-xl font-bold mb-2">Maintenance Debt</h3>
+                            <p>The large, coupled codebase made iteration slow, debugging difficult, and adopting new technologies nearly impossible.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="solution">
+                    <h2 class="text-3xl font-bold text-[#84A98C] mb-6">The Solution: After Modernization</h2>
+                    <p class="text-lg text-[#6B4F40] mb-8">
+                        We designed and executed a full modernization strategy. The monolith was broken into domain-specific microservices, containerized, and deployed on a scalable, automated, cloud-native platform.
+                    </p>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <div class="flex border-b border-gray-200 mb-6" id="solution-tabs">
+                            <button class="tab-btn active" data-tab="solution-arch">New Architecture</button>
+                            <button class="tab-btn" data-tab="solution-tech">Key Technologies</button>
+                        </div>
+                        <div id="solution-arch" class="tab-content">
+                            <p class="mb-6">The single application was decomposed into five distinct microservices, each containerized with Docker and responsible for a single business capability.</p>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <div class="bg-[#FDFBF7] p-4 rounded-md border border-[#DCD1C6] text-center"><span class="text-2xl">👤</span><br>user-service</div>
+                                <div class="bg-[#FDFBF7] p-4 rounded-md border border-[#DCD1C6] text-center"><span class="text-2xl">🛍️</span><br>product-service</div>
+                                <div class="bg-[#FDFBF7] p-4 rounded-md border border-[#DCD1C6] text-center"><span class="text-2xl">💳</span><br>payment-service</div>
+                                <div class="bg-[#FDFBF7] p-4 rounded-md border border-[#DCD1C6] text-center"><span class="text-2xl">🧾</span><br>billing-engine</div>
+                                <div class="bg-[#FDFBF7] p-4 rounded-md border border-[#DCD1C6] text-center"><span class="text-2xl">🚪</span><br>api-gateway</div>
+                            </div>
+                        </div>
+                        <div id="solution-tech" class="tab-content hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h3 class="text-xl font-bold text-[#84A98C] mb-2">Azure Kubernetes Service (AKS)</h3>
+                                    <p>We chose AKS for its managed, reliable orchestration, auto-scaling, and deep integration with the Azure ecosystem.</p>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-[#84A98C] mb-2">ArgoCD (GitOps)</h3>
+                                    <p>ArgoCD provides a secure, automated, and auditable Continuous Delivery workflow, making Git the single source of truth for all deployments.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="process">
+                    <h2 class="text-3xl font-bold text-[#E07A5F] mb-6">The Process (CI/CD): Code to Deployment Flow</h2>
+                    <p class="text-lg text-[#6B4F40] mb-8">
+                        We built a fully automated pipeline to move code from a developer's commit to production. Click each step below to see its role in the process.
+                    </p>
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/2" id="cicd-steps">
+                            <button class="step-btn active" data-step="git"><span class="step-icon">💻</span>Source Control (Git)</button>
+                            <button class="step-btn" data-step="jenkins"><span class="step-icon">⚙️</span>Continuous Integration (Jenkins)</button>
+                            <button class="step-btn" data-step="acr"><span class="step-icon">📦</span>Artifact Storage (ACR)</button>
+                            <button class="step-btn" data-step="gitops"><span class="step-icon">📜</span>GitOps Repository</button>
+                            <button class="step-btn" data-step="argocd"><span class="step-icon">⛵</span>Continuous Delivery (ArgoCD)</button>
+                            <button class="step-btn" data-step="aks"><span class="step-icon">☁️</span>Platform (AKS)</button>
+                        </div>
+                        <div class="md:w-1/2 bg-white p-6 rounded-lg shadow-inner min-h-[300px]">
+                            <div id="git-desc" class="step-desc">
+                                <h3 class="text-xl font-bold mb-3">1. Source Control (Git)</h3>
+                                <p>Developers commit changes. Merging code into a tagged release branch (e.g., `release/v1.2.1`) automatically initiates the CI process.</p>
+                            </div>
+                            <div id="jenkins-desc" class="step-desc hidden">
+                                <h3 class="text-xl font-bold mb-3">2. Continuous Integration (Jenkins)</h3>
+                                <p>The `Jenkinsfile` orchestrates the build: it runs tests, builds a new Docker image for the changed service, and packages the Kubernetes manifests into a Helm chart.</p>
+                            </div>
+                            <div id="acr-desc" class="step-desc hidden">
+                                <h3 class="text-xl font-bold mb-3">3. Artifact Storage (ACR)</h3>
+                                <p>The built Docker image and Helm chart are pushed to Azure Container Registry (ACR). The image is tagged (e.g., `product-service:1.2.1`) and scanned for vulnerabilities.</p>
+                            </div>
+                            <div id="gitops-desc" class="step-desc hidden">
+                                <h3 class="text-xl font-bold mb-3">4. GitOps Repository</h3>
+                                <p>After a successful build, Jenkins performs an automatic commit to a *separate* GitOps repo, updating the `values.yaml` file with the new image tag.</p>
+                            </div>
+                            <div id="argocd-desc" class="step-desc hidden">
+                                <h3 class="text-xl font-bold mb-3">5. Continuous Delivery (ArgoCD)</h3>
+                                <p>ArgoCD monitors the GitOps repo. It detects the change, sees the "drift" between Git and AKS, and automatically synchronizes the new version to the cluster.</p>
+                            </div>
+                            <div id="aks-desc" class="step-desc hidden">
+                                <h3 class="text-xl font-bold mb-3">6. Platform (AKS)</h3>
+                                <p>ArgoCD applies the changes to the AKS cluster, promoting the new application version through Dev, UAT, and finally Production namespaces or clusters based on Git commits.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="platform">
+                    <h2 class="text-3xl font-bold text-[#84A98C] mb-6">The Platform: Secure & Resilient by Design</h2>
+                    <p class="text-lg text-[#6B4F40] mb-8">
+                        The new AKS platform was engineered for reliability, security, and manageability from day one, using best-in-class cloud-native practices.
+                    </p>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <div class="flex border-b border-gray-200 mb-6" id="platform-tabs">
+                            <button class="tab-btn active" data-tab="platform-infra">Infrastructure</button>
+                            <button class="tab-btn" data-tab="platform-security">Security</button>
+                            <button class="tab-btn" data-tab="platform-uptime">Zero-Downtime</button>
+                        </div>
+                        <div id="platform-infra" class="tab-content">
+                            <h3 class="text-xl font-bold mb-4">Environment Strategy & Configuration</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><strong>AKS Clusters:</strong> A cost-effective shared cluster was used for Dev & UAT (with separate namespaces), while Production runs on a fully isolated, dedicated cluster.</li>
+                                <li><strong>Helm Charts:</strong> A unified Helm chart templates all common configurations, with environment-specific `values.yaml` files for consistency.</li>
+                                <li><strong>Promotion via Git:</strong> Promoting from Dev to Prod is handled simply by merging configuration commits in the GitOps repository.</li>
+                            </ul>
+                        </div>
+                        <div id="platform-security" class="tab-content hidden">
+                            <h3 class="text-xl font-bold mb-4">Robust Security Posture</h3>
+                            <ul class="list-disc list-inside space-y-3">
+                                <li><strong class="text-[#84A98C]">Azure Key Vault:</strong> All secrets (passwords, API keys) are stored in Key Vault and injected at runtime. No secrets are ever in Git.</li>
+                                <li><strong class="text-[#84A98C]">ACR Vulnerability Scanning:</strong> Images are immediately flagged for known CVEs before they can even be deployed.</li>
+                                <li><strong class="text-[#84A98C]">Network Policies:</strong> Kubernetes Network Policies restrict which microservices can communicate, limiting the blast radius of a breach.</li>
+                                <li><strong class="text-[#84A98C]">RBAC:</strong> Strict Role-Based Access Control is enforced on AKS to ensure least-privilege access for users and service accounts.</li>
+                            </ul>
+                        </div>
+                        <div id="platform-uptime" class="tab-content hidden">
+                            <h3 class="text-xl font-bold mb-4">Zero-Downtime Deployments</h3>
+                            <p class="mb-4">We configured Kubernetes to ensure the application is 100% available, even during frequent application upgrades.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><strong>Rolling Updates:</strong> Pods are replaced incrementally, with new pods fully healthy before old ones are terminated.</li>
+                                <li><strong>Health Probes:</strong> `readinessProbes` verify a pod is ready for traffic, while `livenessProbes` restart unhealthy pods.</li>
+                                <li><strong>Max Surge:</strong> We allow Kubernetes to create new pods *before* destroying old ones, ensuring no drop in capacity during an update.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="results">
+                    <h2 class="text-3xl font-bold text-[#E07A5F] mb-6">The Results: Quantifiable Business Value</h2>
+                    <p class="text-lg text-[#6B4F40] mb-8">
+                        The modernization project was a transformative success, delivering massive, measurable improvements in speed, reliability, and security.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-2xl font-bold text-center mb-4">Deployment Time: 84x Faster</h3>
+                            <p class="text-center text-gray-600 mb-4">From 3 Weeks (504 hours) to 2 Hours</p>
+                            <div class="chart-container">
+                                <canvas id="deploymentTimeChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-2xl font-bold text-center mb-4">System Uptime ("Four Nines")</h3>
+                            <p class="text-center text-gray-600 mb-4">From 99.8% to 99.99% Reliability</p>
+                            <div class="chart-container">
+                                <canvas id="uptimeChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                            <h3 class="text-2xl font-bold mb-4">Scaling Capacity</h3>
+                            <p class="text-8xl font-bold text-[#E07A5F]">10x</p>
+                            <p class="text-lg mt-4">Dynamic pod scaling (HPA) now handles peak traffic automatically, reducing cloud waste from over-provisioning.</p>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                            <h3 class="text-2xl font-bold mb-4">Security & Cost</h3>
+                            <span class="text-8xl">🛡️</span>
+                            <p class="text-lg mt-4">Proactive threat mitigation (ACR Scanning, Key Vault) and reduced cloud waste by paying only for resources used.</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <footer class="text-center p-8 mt-16 border-t border-[#DCD1C6]">
+        <p class="text-[#6B4F40]">Interactive Case Study generated from `portfolio_case_study.md`</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const initTabs = (containerId) => {
+                const tabContainer = document.getElementById(containerId);
+                if (!tabContainer) return;
+                
+                const tabButtons = tabContainer.querySelectorAll('.tab-btn');
+                const tabContents = tabContainer.parentElement.querySelectorAll('.tab-content');
+
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const tabId = button.getAttribute('data-tab');
+
+                        tabButtons.forEach(btn => btn.classList.remove('active'));
+                        button.classList.add('active');
+
+                        tabContents.forEach(content => {
+                            if (content.id === tabId) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            };
+
+            initTabs('solution-tabs');
+            initTabs('platform-tabs');
+
+            const stepContainer = document.getElementById('cicd-steps');
+            if (stepContainer) {
+                const stepButtons = stepContainer.querySelectorAll('.step-btn');
+                const stepDescriptions = stepContainer.parentElement.querySelectorAll('.step-desc');
+
+                stepButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const stepId = button.getAttribute('data-step');
+
+                        stepButtons.forEach(btn => btn.classList.remove('active'));
+                        button.classList.add('active');
+
+                        stepDescriptions.forEach(desc => {
+                            if (desc.id === `${stepId}-desc`) {
+                                desc.classList.remove('hidden');
+                            } else {
+                                desc.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            const navLinks = document.querySelectorAll('#desktop-nav .nav-link');
+            const sections = document.querySelectorAll('main section');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.3
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.id;
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href') === `#${id}`) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href');
+                    document.querySelector(targetId).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            const chartTooltip = {
+                callbacks: {
+                    title: (tooltipItems) => {
+                        let label = tooltipItems[0].label;
+                        if (Array.isArray(label)) {
+                            return label.join(' ');
+                        }
+                        return label;
+                    }
+                }
+            };
+            
+            const deploymentTimeCtx = document.getElementById('deploymentTimeChart');
+            if (deploymentTimeCtx) {
+                new Chart(deploymentTimeCtx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Before: Monolith', 'After: Microservices'],
+                        datasets: [{
+                            label: 'Deployment Time (Hours)',
+                            data: [504, 2],
+                            backgroundColor: ['#ED553B', '#F9A03F'],
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: chartTooltip
+                        },
+                        scales: {
+                            x: {
+                                type: 'logarithmic',
+                                title: {
+                                    display: true,
+                                    text: 'Time in Hours (Logarithmic Scale)',
+                                    color: '#6B4F40'
+                                },
+                                ticks: { color: '#6B4F40' },
+                                grid: { color: '#F4EAE0' }
+                            },
+                            y: { ticks: { color: '#432818', font: { weight: 'bold' } }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            const uptimeCtx = document.getElementById('uptimeChart');
+            if (uptimeCtx) {
+                new Chart(uptimeCtx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Before: Monolith', 'After: Microservices'],
+                        datasets: [{
+                            label: 'Uptime (%)',
+                            data: [99.8, 99.99],
+                            backgroundColor: ['#ED553B', '#84A98C'],
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: chartTooltip
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Uptime Percentage',
+                                    color: '#6B4F40'
+                                },
+                                min: 99.7,
+                                max: 100,
+                                ticks: { color: '#6B4F40' },
+                                grid: { color: '#F4EAE0' }
+                            },
+                            y: { ticks: { color: '#432818', font: { weight: 'bold' } }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
